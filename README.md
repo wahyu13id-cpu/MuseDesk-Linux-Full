@@ -47,8 +47,9 @@ Perintah hapus hanya menghapus aplikasi dan pintasannya. Akun, pengaturan, dan p
 - **Banyak akun, masing-masing terpisah.** Setiap akun punya profil WebKit sendiri, jadi login akun satu tidak bocor ke akun lain. Popup login juga memakai sesi akun yang membukanya.
 - **Muse sebagai default.** Buka aplikasi, langsung tampil halaman Muse penuh.
 - **Tambah AI lain saat tambah akun.** Pilih preset: Muse, ChatGPT, Gemini, Claude, DeepSeek, Kimi, Grok, Manus, Perplexity, Doubao, atau Custom URL. Custom URL harus HTTP/HTTPS dan hanya diisi saat tambah akun.
-- **Tab per akun.** Setiap akun punya daftar tab sendiri di sidebar. Tab tersimpan dan dibuka lagi saat aplikasi dijalankan ulang.
-- **Split-screen.** Buka dua akun berdampingan, lebarnya bisa diatur 25–75%, dan akun pane kanan bisa dipilih sendiri.
+- **Sidebar bersih.** Sidebar hanya menampilkan daftar akun Muse, tombol + Add account, dan Import / Export. Semua yang lain — Tabs, Appearance, Group filter, Split view, dan Workspace — ada di balik satu tombol **Tools** di bawah daftar akun. Panel Tools tertutup secara default, bisa dibuka-tutup, dan tidak menutupi halaman Muse.
+- **Tab per akun.** Setiap akun punya daftar tab sendiri di panel Tools. Tab tersimpan dan dibuka lagi saat aplikasi dijalankan ulang.
+- **Split-screen.** Buka dua akun berdampingan dari panel Tools, lebarnya bisa diatur 25–75%, dan akun pane kanan bisa dipilih sendiri.
 - **Download.** Pilih folder download, nama file diamankan, ada riwayat download dengan tombol Buka dan Tampilkan di file manager.
 - **Broadcast prompt.** Kirim satu prompt ke beberapa akun sekaligus, lalu bandingkan jawabannya side-by-side. Tidak ada yang dikirim otomatis — kamu yang paste dan kirim sendiri di tiap chat.
 - **Context card.** Simpan teks / konteks yang sering dipakai, lalu tempel ke akun yang kamu pilih dengan konfirmasi dulu.
@@ -63,13 +64,14 @@ Karena tidak ada header di halaman utama, semua kontrol memakai keyboard, klik k
 
 | Mau apa | Caranya |
 |---|---|
-| Tab baru / tutup tab | `Ctrl+T` / `Ctrl+W`, atau daftar Tabs di sidebar |
-| Pindah tab | `Ctrl+Tab` / `Ctrl+Shift+Tab`, atau klik tab di sidebar |
+| Tab baru / tutup tab | `Ctrl+T` / `Ctrl+W`, atau daftar Tabs di panel Tools |
+| Pindah tab | `Ctrl+Tab` / `Ctrl+Shift+Tab`, atau klik tab di panel Tools |
+| Buka / tutup panel Tools | Klik tombol Tools di sidebar, atau tekan `Esc` untuk menutupnya |
 | Kembali / maju / muat ulang | `Alt+Left` / `Alt+Right` / `Ctrl+R`, atau klik kanan di halaman |
 | Zoom besar / kecil / reset | `Ctrl++` / `Ctrl+-` / `Ctrl+0`, atau klik kanan → Zoom |
 | Cari di halaman | `Ctrl+F`, `Esc` untuk menutup |
 | Tambah akun AI lain | Sidebar → Add account → pilih preset |
-| Split-screen | Sidebar → Split, pilih akun pane kanan |
+| Split-screen | Panel Tools → Split, pilih akun pane kanan |
 | Lihat download | Tools → Downloads… |
 | Lihat aktivitas terakhir | Tools → Recent activity… |
 
@@ -110,7 +112,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Di lingkungan pengujian terakhir: 59 unit test lolos, 0 gagal.
+Di lingkungan pengujian terakhir: 62 unit test lolos, 0 gagal.
 
 ## Screenshot
 

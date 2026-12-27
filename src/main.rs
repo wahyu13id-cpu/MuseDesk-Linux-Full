@@ -10,6 +10,7 @@ mod proxy;
 mod storage;
 mod tabs;
 mod theme;
+mod tools_panel;
 mod url_policy;
 
 use broadcast::plan_broadcast;
@@ -141,9 +142,12 @@ fn build_window(app: &gtk::Application) {
     account_scroll.set_child(Some(&account_list));
     sidebar.append(&account_scroll);
 
-    // Tabs of the active account, in the sidebar: there is no tab
-    // bar in the header any more, so tabs live here instead, with
-    // their titles ellipsized and full title + URL in the tooltip.
+    // The sidebar shows only accounts by default. Tabs,
+    // Appearance, Group filter, Split view and Workspace tools
+    // live in one Tools panel below, hidden until the user opens
+    // it with the Tools button — see tools_panel.rs.
+    let tools_panel = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    tools_panel.add_css_class("tools-panel");
     let tabs_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
     let tabs_label = gtk::Label::new(Some("Tabs"));
     tabs_label.set_xalign(0.0);
@@ -151,14 +155,14 @@ fn build_window(app: &gtk::Application) {
     let tab_list = gtk::Box::new(gtk::Orientation::Vertical, 4);
     tabs_section.append(&tabs_label);
     tabs_section.append(&tab_list);
-    sidebar.append(&tabs_section);
+    tools_panel.append(&tabs_section);
 
     let sidebar_divider = gtk::Separator::new(gtk::Orientation::Horizontal);
     sidebar_divider.add_css_class("sidebar-divider");
-    sidebar.append(&sidebar_divider);
+    tools_panel.append(&sidebar_divider);
 
     let (theme_selector, theme_segments) = build_theme_selector(&store, &theme_controller, &status);
-    sidebar.append(&theme_selector);
+    tools_panel.append(&theme_selector);
 
     // Group filter: All groups, or one workspace group.
     let group_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -184,7 +188,7 @@ fn build_window(app: &gtk::Application) {
     group_actions.append(&hibernate_group_button);
     group_actions.append(&wake_group_button);
     group_section.append(&group_actions);
-    sidebar.append(&group_section);
+    tools_panel.append(&group_section);
 
     // Split-screen controls.
     let split_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -208,7 +212,7 @@ fn build_window(app: &gtk::Application) {
     split_section.append(&split_scale);
     split_section.append(&split_right_label);
     split_section.append(&split_right_combo);
-    sidebar.append(&split_section);
+    tools_panel.append(&split_section);
 
     // Workspace tools: context cards, prompt broadcast, downloads.
     let tools_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -237,7 +241,43 @@ fn build_window(app: &gtk::Application) {
     tools_section.append(&downloads_button);
     tools_section.append(&downloads_history_button);
     tools_section.append(&activity_button);
-    sidebar.append(&tools_section);
+    tools_panel.append(&tools_section);
+
+    // One button opens the Tools panel; it starts closed, so the
+    // sidebar is only the brand, Add account, Import/Export and
+    // the account list. The panel is a Revealer in the sidebar
+    // (not a dialog covering the Muse page), with its own scroll
+    // area so it never pushes the account list off-screen.
+    let tools_state = Rc::new(RefCell::new(tools_panel::ToolsPanelState::new()));
+    let tools_button = gtk::ToggleButton::with_label("Tools ▸");
+    tools_button.set_tooltip_text(Some(
+        "Show tabs, appearance, groups, split view and workspace tools",
+    ));
+    tools_button.add_css_class("secondary-button");
+    let tools_scroll = gtk::ScrolledWindow::new();
+    tools_scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    tools_scroll.set_min_content_height(200);
+    tools_scroll.set_vexpand(true);
+    tools_scroll.set_child(Some(&tools_panel));
+    let tools_revealer = gtk::Revealer::new();
+    tools_revealer.set_transition_type(gtk::RevealerTransitionType::SlideDown);
+    tools_revealer.set_reveal_child(false);
+    tools_revealer.set_child(Some(&tools_scroll));
+    {
+        let state = Rc::clone(&tools_state);
+        let revealer = tools_revealer.clone();
+        // toggled, not clicked: set_active() (used by the Esc
+        // handler and the screenshot hook) only emits toggled.
+        tools_button.connect_toggled(move |button| {
+            // The ToggleButton already flipped its active state
+            // for this toggle, so flip the panel state with it.
+            let open = state.borrow_mut().toggle();
+            button.set_label(if open { "Tools ▾" } else { "Tools ▸" });
+            revealer.set_reveal_child(open);
+        });
+    }
+    sidebar.append(&tools_button);
+    sidebar.append(&tools_revealer);
 
     let stage = gtk::Box::new(gtk::Orientation::Vertical, 0);
     stage.set_hexpand(true);
@@ -870,13 +910,15 @@ fn build_window(app: &gtk::Application) {
     // browser. Ctrl+F find, Ctrl+T new tab, Ctrl+W close tab,
     // Ctrl+Tab / Ctrl+Shift+Tab cycle tabs, Ctrl+plus/minus/0
     // zoom, Alt+Left/Right back/forward, Ctrl+R reload, Esc
-    // closes the find overlay.
+    // closes the find overlay, or the Tools panel if it is open.
     {
         let browsers = Rc::clone(&browsers);
         let store = Rc::clone(&store);
         let status = status.clone();
         let window_clone = window.clone();
         let tab_list = tab_list.clone();
+        let tools_button = tools_button.clone();
+        let tools_state = Rc::clone(&tools_state);
         let find_bar = find_bar.clone();
         let find_entry = find_entry.clone();
         let key_controller = gtk::EventControllerKey::new();
@@ -905,6 +947,12 @@ fn build_window(app: &gtk::Application) {
                 if keyval == gtk::gdk::Key::Escape && find_bar.is_visible() {
                     browsers.borrow().find_finish();
                     find_bar.set_visible(false);
+                    return gtk::glib::Propagation::Stop;
+                }
+                if keyval == gtk::gdk::Key::Escape && tools_state.borrow().is_open() {
+                    // set_active(false) fires the button's toggled
+                    // handler, which toggles the panel state shut.
+                    tools_button.set_active(false);
                     return gtk::glib::Propagation::Stop;
                 }
                 return gtk::glib::Propagation::Proceed;
@@ -1062,6 +1110,11 @@ fn build_window(app: &gtk::Application) {
     // is set. It only emits the same click the user would make.
     if std::env::var_os("MUSEDESK_DEBUG_SHOW_ADD_ACCOUNT").is_some() {
         add_account_button.emit_clicked();
+    }
+    // Test-only hook for headless screenshots: open the Tools
+    // panel on startup when MUSEDESK_DEBUG_SHOW_TOOLS is set.
+    if std::env::var_os("MUSEDESK_DEBUG_SHOW_TOOLS").is_some() {
+        tools_button.set_active(true);
     }
     if std::env::var_os("MUSEDESK_DEBUG_SHOW_DOWNLOADS").is_some() {
         downloads_history_button.emit_clicked();

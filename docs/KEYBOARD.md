@@ -15,10 +15,29 @@ only visible chrome.
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom in / out / reset, persisted per account |
 | Alt+Left / Alt+Right | Back / forward |
 | Ctrl+R | Reload the active page |
-| Esc | Close the find bar, or close an open popover/dialog |
+| Esc | Close the find bar, close the Tools panel if it is open, or close an open popover/dialog |
 
 Zoom set from the page context menu (right-click → Zoom in/out/reset)
 persists per account exactly like keyboard zoom.
+
+## Sidebar Tools panel — keyboard-only walkthrough
+
+The sidebar shows only the brand, Add account, Import/Export and
+the account list. Everything else lives behind one Tools button:
+
+1. Tab to the Tools button at the bottom of the sidebar.
+2. Press Enter or Space: the panel opens (the button reads
+   "Tools ▾") and its first control is reachable by Tab.
+3. Tab through Tabs, Appearance, Group filter, Hibernate/Wake
+   group, Split view and Workspace exactly as before — every
+   control keeps its original handler.
+4. Press Esc while the panel is open: it closes ("Tools ▸") and
+   focus stays on the Tools button. Esc also closes the find bar
+   first when the find bar is open.
+
+The panel is a `gtk::Revealer` in the sidebar, not a dialog, so
+it never covers the Muse page. It has its own scroll area, so
+the account list is never pushed off-screen when it opens.
 
 ## Sidebar account menu (⋯) — keyboard-only walkthrough
 

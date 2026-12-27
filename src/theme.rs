@@ -591,6 +591,10 @@ paned.split-paned > separator:hover {
   font-weight: 700;
 }
 
+.tools-panel {
+  padding: 2px;
+}
+
 .sidebar-divider {
   background-color: @hairline;
   background-image: none;
